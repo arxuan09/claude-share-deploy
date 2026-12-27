@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | [登录](#一登录接口) | OAuth 验证 URL | 用户进入时 | 是 |
 | [限速](#二限速接口) | 审计限速 URL | 每次发消息之前 | 否，不填就用[本地限速](admin.md#本地限速) |
-| [计次](#三计次接口) | 审计计次 URL | 每次回复完成之后 | 否 |
+| [计次](#三计次接口) | 审计计次 URL | Web 车每次回复完成之后；API 专线车每次调用模型之后 | 否 |
 
 Web 车和 API 专线车共用这三个地址。填写限速或计次地址前，必须先填登录地址。
 
@@ -20,7 +20,7 @@ Web 车和 API 专线车共用这三个地址。填写限速或计次地址前�
 2. 用户点击[一键登录链接](#一键登录链接)进入网关；
 3. 网关把 token 发给你的**登录接口**，得到用户 ID；
 4. 用户每次发消息前，网关询问你的**限速接口**，允许才发送；
-5. 回复完成后，网关通知你的**计次接口**，由你扣次数或扣费。
+5. 网关通知你的**计次接口**，由你扣次数或扣费。Web 车在回复完成后通知一次，API 专线车每调用一次模型通知一次。
 
 接口要求：
 
@@ -124,15 +124,27 @@ API 专线车会多带三个字段，Web 车没有：
 
 ## 三、计次接口
 
-回复完成后，网关在后台通知你。请求方式与限速接口相同，也用 `Authorization: Bearer <token>` 识别用户。
+网关在后台通知你，不影响用户看到回复。请求方式与限速接口相同，也用 `Authorization: Bearer <token>` 识别用户。
 
 **Web 车**只在回复成功后通知，内容与限速接口一样，没有 Token 用量。
 
-**API 专线车**会带上用量：
+**API 专线车**会带上用量。AI 使用工具时，一条消息会多次调用模型，**每调用一次就通知一次**，不等整条消息结束。例如用户发一条消息，AI 先执行命令、再搜索、最后回答，你会依次收到 3 次通知：
+
+| 第几次 | `status` | `is_final` | `usage` |
+| --- | --- | --- | --- |
+| 1 | `partial` | `false` | 第 1 次调用的用量 |
+| 2 | `partial` | `false` | 第 2 次调用的用量 |
+| 3 | `ok` | `true` | 第 3 次调用的用量 |
+
+不使用工具的消息通常只有 1 次通知，直接是 `ok`。内容如下：
 
 ```json
 {
   "action": "next",
+  "event_id": "7d0c0c5e-…",
+  "turn_id": "3b1f…",
+  "step": 1,
+  "is_final": true,
   "model": "claude-sonnet-5-6",
   "upstream_model": "claude-sonnet-5-6",
   "car_type": "api",
@@ -146,9 +158,11 @@ API 专线车会多带三个字段，Web 车没有：
   "usage": {
     "input_tokens": 100,
     "cache_creation_input_tokens": 400,
+    "cache_creation_1h_input_tokens": 0,
     "cache_read_input_tokens": 1500,
     "total_input_tokens": 2000,
     "output_tokens": 250,
+    "output_estimated": false,
     "total_tokens": 2250,
     "cache_hit_rate": 0.75
   },
@@ -158,20 +172,42 @@ API 专线车会多带三个字段，Web 车没有：
 
 | 字段 | 说明 |
 | --- | --- |
-| `status` | `ok` 成功，`error` 失败，`canceled` 用户中途停止 |
+| `event_id` | 每次通知都不同，用来去重 |
+| `turn_id` | 同一条消息的所有通知相同 |
+| `step` | 这条消息的第几次通知，从 1 开始 |
+| `is_final` | 是不是这条消息的最后一次通知 |
+| `status` | `partial` 这条消息还没结束。最后一次通知是整条消息的结果：`ok` 成功，`error` 失败，`canceled` 用户中途停止 |
 | `usage.input_tokens` | 没有用到缓存的输入 |
 | `usage.cache_creation_input_tokens` | 写入缓存的输入 |
+| `usage.cache_creation_1h_input_tokens` | 上一项里保留 1 小时的部分，单价更高；其余保留 5 分钟 |
 | `usage.cache_read_input_tokens` | 从缓存读取的输入，单价通常低很多 |
-| `usage.total_input_tokens` | 以上三项之和 |
+| `usage.total_input_tokens` | 没用到缓存、写入缓存、从缓存读取三项之和 |
 | `usage.output_tokens` | 输出，包含思考 |
-| `agent_steps` | 这一轮调用了几次模型 |
+| `usage.output_estimated` | 输出是不是估算的，见[中途停止怎么计费](#中途停止怎么计费) |
+| `agent_steps` | 调用了几次模型 |
 | `search_calls` | 联网搜索次数，搜索会消耗 Tavily 额度 |
-| `duration_ms` / `ttft_ms` | 总耗时 / 首字耗时（毫秒） |
+| `duration_ms` / `ttft_ms` | 耗时 / 整条消息的首字耗时（毫秒） |
 
-失败或中途停止，但已经消耗了 Token 的，也会通知：
+除了 `ttft_ms`，用量、次数和耗时都是**这一次新增的，不是累计值**，把同一条消息的几次通知相加就是总量。
 
-- **按 Token 计费**：全部计入；
-- **按次计费**：只计 `status` 为 `ok` 的，Web 车没有 `status` 字段，直接计一次。
+怎么扣：
+
+- **按 Token 计费**：每次通知都计入，包括 `partial`、`error` 和 `canceled`。建议换算成美元，见[按美元额度计费](#建议按美元额度计费)；
+- **按次计费**：只计 `status` 为 `ok` 的，一条成功的消息正好一次。Web 车没有 `status` 字段，直接计一次。
+
+### 中途停止怎么计费
+
+| 情况 | 通知的用量 |
+| --- | --- |
+| 正常完成 | 模型接口返回的真实用量 |
+| 模型接口报错后自动重试 | 失败的那次返回了用量就计入，没返回就不计 |
+| 执行命令或搜索时停止 | 之前的调用都已经通知过，最后一次通知的用量是 0 |
+| **正在输出时停止**，或连接中断、超时 | 输入是真实用量；输出按已经收到的内容估算，`output_estimated` 为 `true` |
+| 没有消耗 Token 就失败 | 不通知 |
+
+正在输出时停止需要估算，是因为模型接口只在输出结束时才给出真实的输出用量。估算会有误差。用户关闭或刷新网页不算停止，后台会继续完成，按完整用量通知。
+
+### 返回结果
 
 处理成功后返回：
 
@@ -179,7 +215,138 @@ API 专线车会多带三个字段，Web 车没有：
 {"status": "ok"}
 ```
 
-**通知失败不会重试**，也不影响用户已经看到的回复。最近一次通知的结果在「设置」里显示，API 专线车每次的结果在「调用日志」里显示。
+连不上你的接口时，API 专线车会重试 2 次，`event_id` 不变；**其他失败不会重试**，包括超时和返回错误，因为你可能已经扣过费。通知失败不影响用户看到的回复。最近一次通知的结果在「设置」里显示，API 专线车每次的结果在「调用日志」里显示。
+
+## 建议：按美元额度计费
+
+API 专线车建议给每个用户设一个**美元额度**，按每次通知的 Token 用量换算成美元扣除，不要直接限制 Token 总数。不同 Token 的价格差别很大：同样是 100 万 Token，Claude Opus 5.6 的输出是 20 美元，读取缓存只要 0.2 美元。只看 `total_tokens` 会算不准成本。
+
+做法分三步：
+
+1. **给用户加额度**：例如套餐每月 20 美元，用户表里存剩余额度；
+2. **录入模型价格**：建一张价格表，每个模型存输入、缓存写入（5 分钟）、缓存写入（1 小时）、缓存读取、输出五个单价；
+3. **接口里使用**：限速接口检查剩余额度，大于 0 才返回 `approved`；计次接口每收到一次通知，就算出美元并扣除。
+
+### 模型价格
+
+单位是**美元 / 100 万 Token**，2026 年 12 月 27 日从 Anthropic 官网抄录。价格会调整，录入前请核对[官方价格页](https://platform.claude.com/docs/en/about-claude/pricing)。
+
+| 模型 | 输入 | 缓存写入（5 分钟） | 缓存写入（1 小时） | 缓存读取 | 输出 |
+| --- | --- | --- | --- | --- | --- |
+| `claude-fable-5-2` | 8 | 10 | 16 | 0.20 | 40 |
+| `claude-fable-5-1` | 10 | 12.50 | 20 | 0.25 | 50 |
+| `claude-fable-5` | 10 | 12.50 | 20 | 1 | 50 |
+| `claude-opus-5-6`、`claude-opus-5-5` | 4 | 5 | 8 | 0.20 | 20 |
+| `claude-opus-5`、`claude-opus-4-8`、`claude-opus-4-7`、`claude-opus-4-6` | 5 | 6.25 | 10 | 0.50 | 25 |
+| `claude-sonnet-5-6`、`claude-sonnet-5-5` | 2 | 2.50 | 4 | 0.10 | 10 |
+| `claude-sonnet-5` | 2 | 2.50 | 4 | 0.20 | 10 |
+| `claude-sonnet-4-6` | 3 | 3.75 | 6 | 0.30 | 15 |
+| `claude-haiku-5-5`，输入不超过 10 万 Token | 0.10 | 0.125 | 0.20 | 0.01 | 0.50 |
+| `claude-haiku-5-5`，输入超过 10 万 Token | 0.50 | 0.625 | 1 | 0.05 | 2.50 |
+| `claude-haiku-4-5` | 1 | 1.25 | 2 | 0.10 | 5 |
+
+- **缓存写入有两种价格**：保留 5 分钟的是输入价的 1.25 倍，保留 1 小时的是 2 倍。网关自己只申请 5 分钟，但**有的中转站会改成 1 小时**，所以两种都要录入，用 `usage.cache_creation_1h_input_tokens` 区分；
+- 对接后请和中转站的账单核对一次。中转站账单标着 1 小时，而通知里 `cache_creation_1h_input_tokens` 一直是 0，说明它没有返回这项明细，这时把缓存写入全部按 1 小时的价格算；
+- `claude-haiku-5-5` 按**单次调用**的 `usage.total_input_tokens` 判断是否超过 10 万，超过后这次调用全部按高价算。每次通知对应一次调用，直接判断即可，不要把整条消息加起来再判断；
+- 使用中转站时，按中转站的价格录入。
+
+### 计算公式
+
+```
+费用（美元）=（input_tokens × 输入价
+            +（cache_creation_input_tokens − cache_creation_1h_input_tokens）× 5 分钟写入价
+            + cache_creation_1h_input_tokens × 1 小时写入价
+            + cache_read_input_tokens × 缓存读取价
+            + output_tokens × 输出价）÷ 1,000,000
+```
+
+以上面的通知为例，模型是 `claude-sonnet-5-6`：
+
+```
+（100 × 2 + 400 × 2.5 + 1500 × 0.1 + 250 × 10）÷ 1,000,000 = 0.00385 美元
+```
+
+如果这 400 个缓存写入都是 1 小时的（`cache_creation_1h_input_tokens` 也是 400），就是：
+
+```
+（100 × 2 + 400 × 4 + 1500 × 0.1 + 250 × 10）÷ 1,000,000 = 0.00445 美元
+```
+
+`cache_creation_1h_input_tokens` 已经包含在 `cache_creation_input_tokens` 里，`total_input_tokens` 也已经包含全部输入，都不要重复加。
+
+### 参考代码
+
+用 SQLite 演示，换成你自己的数据库时，**去重、记账、扣额度要放在同一个事务里**。
+
+```python
+import json
+import re
+import sqlite3
+from decimal import Decimal as D
+
+# 美元 / 100 万 Token：输入、缓存写入 5 分钟、缓存写入 1 小时、缓存读取、输出。正式使用时放到数据库，方便调价
+PRICES = {
+    "claude-opus-5-6": (D("4"), D("5"), D("8"), D("0.20"), D("20")),
+    "claude-sonnet-5-6": (D("2"), D("2.50"), D("4"), D("0.10"), D("10")),
+    "claude-haiku-5-5": (D("0.10"), D("0.125"), D("0.20"), D("0.01"), D("0.50")),
+}
+HAIKU_55_LONG = (D("0.50"), D("0.625"), D("1"), D("0.05"), D("2.50"))
+FALLBACK = (D("10"), D("12.50"), D("20"), D("1"), D("50"))  # 没录入的模型先按最高价算，并提醒自己补录
+MARKUP = D("1")  # 加价倍率，例如 1.2 表示加价 20%
+
+
+def cost_usd(data):
+    usage = data["usage"]
+    model = re.sub(r"-\d{8}$", "", data["upstream_model"])  # 去掉日期后缀
+    price = PRICES.get(model)
+    if price is None:
+        print("没有录入价格的模型：", model)
+        price = FALLBACK
+    if model == "claude-haiku-5-5" and usage["total_input_tokens"] > 100_000:
+        price = HAIKU_55_LONG
+    write_1h = usage["cache_creation_1h_input_tokens"]
+    tokens = (
+        usage["input_tokens"],
+        usage["cache_creation_input_tokens"] - write_1h,
+        write_1h,
+        usage["cache_read_input_tokens"],
+        usage["output_tokens"],
+    )
+    return sum(t * p for t, p in zip(tokens, price)) / 1_000_000 * MARKUP
+
+
+# 金额用整数存，单位是十亿分之一美元，避免小数误差
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE users (id TEXT PRIMARY KEY, balance INTEGER NOT NULL)")
+db.execute("CREATE TABLE charges (event_id TEXT PRIMARY KEY, user_id TEXT, turn_id TEXT, amount INTEGER, raw TEXT)")
+
+
+def can_send(user_id):
+    """限速接口：还有额度才允许发送"""
+    row = db.execute("SELECT balance FROM users WHERE id = ?", (user_id,)).fetchone()
+    return row is not None and row[0] > 0
+
+
+def charge(user_id, data):
+    """计次接口：partial、ok、error、canceled 都要扣"""
+    amount = int((cost_usd(data) * 1_000_000_000).to_integral_value())
+    with db:  # 同一个事务
+        added = db.execute(
+            "INSERT OR IGNORE INTO charges VALUES (?, ?, ?, ?, ?)",
+            (data["event_id"], user_id, data["turn_id"], amount, json.dumps(data)),
+        ).rowcount
+        if added:  # event_id 重复时不再扣
+            db.execute("UPDATE users SET balance = balance - ? WHERE id = ?", (amount, user_id))
+```
+
+### 注意事项
+
+- **用 `upstream_model` 查价格**，不要用 `model`。`model` 是你在管理台里起的名称，打开统一模型名后还会全部变成 `claude-default`；`upstream_model` 才是实际调用的模型。
+- **没录入价格的模型不要按 0 算**，否则上线新模型后就是免费的。先按最高价扣并提醒自己，或者在限速接口里拒绝。
+- **额度可能扣成负数**。限速接口只在消息开始前检查一次，一条消息中途不会再问你，负数属于正常情况，下一条消息就会被拒绝。想减少超出，可以要求剩余额度高于一个最低值（例如 0.1 美元）才放行，并调低 `.env` 里的 `AGENT_MAX_STEPS`。
+- **Web 车没有用量**，通知里没有 `usage`，不能按 Token 算。可以每条扣固定金额，或者单独限制次数。
+- **联网搜索另外花钱**。搜索费用由 Tavily 收取，不在 Token 里，需要的话按 `search_calls` 每次加一笔。
+- **保存每次通知的原文和当时的扣费金额**。调价以后，旧账单不会跟着变，用户有疑问时也能查。
 
 ## 示例代码
 
@@ -224,7 +391,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"status": "rejected", "error": "次数已用完"})
             return self.reply({"status": "approved"})
 
-        # /notify：按次计费，只计成功的。Web 车没有 status 字段，收到就是成功
+        # /notify：按次计费，只计成功的，partial 不计。Web 车没有 status 字段，收到就是成功
         if data.get("status", "ok") == "ok":
             with LOCK:
                 user["remaining"] -= 1
@@ -284,6 +451,7 @@ curl -H 'Authorization: Bearer demo-token-alice' -H 'Content-Type: application/j
 - [ ] 两个不同的用户登录后，互相看不到对话；
 - [ ] 额度用完后不能发消息，并且能看到你写的提示；
 - [ ] Web 车和 API 专线车各发一条，计次都正确；
+- [ ] API 专线车发一条需要执行命令的消息（例如「用 Python 算一下 123*456」），会收到多次通知：按次只扣 1 次，按 Token 每次都扣；
 - [ ] 登录接口通过后，**停用或删除管理台里的测试用户**，他们仍然可以登录。
 
 ## 用脚本管理账号和代理
