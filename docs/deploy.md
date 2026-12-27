@@ -46,7 +46,7 @@ curl -4 https://api.ipify.org
 ### 交互安装（推荐）
 
 ```bash
-git clone <本仓库地址> claude-share-deploy
+git clone https://github.com/arxuan09/claude-share-deploy.git
 cd claude-share-deploy
 ./install.sh
 ```

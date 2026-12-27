@@ -44,7 +44,7 @@
 在**沙箱服务器**上执行：
 
 ```bash
-git clone <本仓库地址> claude-share-deploy
+git clone https://github.com/arxuan09/claude-share-deploy.git
 cd claude-share-deploy/sandbox-server
 ./install.sh
 ```

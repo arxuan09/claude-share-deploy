@@ -23,7 +23,7 @@ Claude 号池共享网关。部署后，用户从你的业务系统登录、选�
 ```text
 请帮我在这台服务器上部署 claude-share。
 
-部署仓库：<本仓库地址>
+部署仓库：https://github.com/arxuan09/claude-share-deploy
 克隆到 claude-share-deploy 目录（已经有了就直接用），先完整阅读里面的 AGENTS.md，再按它的要求操作。
 
 我不熟悉 Linux 和 Docker，请你：
@@ -62,7 +62,7 @@ agent 执行命令前一般会请你确认，看不懂就让它先解释。Claud
 需要一台 **x86_64（amd64）** 的 Linux 服务器，装好 Docker 和 Docker Compose v2，建议 2 核、4 GB 以上内存、40 GB 以上磁盘。完整要求见[部署](docs/deploy.md#服务器要求)。
 
 ```bash
-git clone <本仓库地址> claude-share-deploy
+git clone https://github.com/arxuan09/claude-share-deploy.git
 cd claude-share-deploy
 ./install.sh
 ```
