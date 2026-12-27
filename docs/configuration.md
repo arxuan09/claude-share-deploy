@@ -63,7 +63,7 @@ docker compose up -d
 | `SANDBOX_TOKEN` | 安装时随机生成 | 网关访问沙箱的令牌 |
 | `SANDBOX_CPUS` * | `2` | 最多使用几核，不能超过服务器的核数。安装时检测到单核会自动改成 1 |
 | `SANDBOX_MEMORY` * | `2g` | 最多使用多少内存 |
-| `SANDBOX_MAX_CONCURRENT_EXEC` * | `4` | 同时执行几条命令 |
+| `SANDBOX_MAX_CONCURRENT_EXEC` * | `4` | 同时执行几条命令，1–16，超出的排队。怎么设置见[推荐配置](deploy.md#沙箱需要多少性能) |
 | `SANDBOX_MAX_TOTAL_BYTES` * | `5368709120`（5 GB） | 所有对话的工作区总磁盘上限，超出后清理最久没用的。`0` 表示不限 |
 | `SANDBOX_MAX_SESSION_BYTES` * | `536870912`（512 MB） | 单个对话的磁盘上限，64 MB–4 GB |
 | `SANDBOX_MAX_SESSION_FILES` * | `20000` | 单个对话的文件数上限，100–100000 |

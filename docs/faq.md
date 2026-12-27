@@ -117,6 +117,10 @@ Docker 没启动，或当前用户没有权限。用 root 运行，或先执行 
 
 在「API 车」点「检测沙箱健康」。沙箱不可达时，执行 `docker compose ps` 和 `docker compose logs --tail 100 sandbox` 查看原因。
 
+**运行代码很慢、超时，或提示 `Killed`**
+
+服务器性能不够。`Killed` 一般是内存用完了，见[沙箱需要多少性能](deploy.md#沙箱需要多少性能)。
+
 **沙箱能运行代码，但不能安装依赖**
 
 执行 `docker compose logs --tail 50 warp`，查看 WARP 是否连上。服务器网络限制了 WARP 时，沙箱不能联网，其他功能不受影响。使用白名单模式时，检查域名是否已加入。

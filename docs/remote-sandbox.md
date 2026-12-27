@@ -26,7 +26,7 @@
 
 ## 准备
 
-沙箱服务器的要求：x86_64（amd64）的 Linux，Docker 和 Docker Compose v2，建议 2 核 4 GB、20 GB 以上磁盘。最好离主服务器近一些，每次运行代码、读写文件都要在两台之间传输。
+沙箱服务器的要求：x86_64（amd64）的 Linux，Docker 和 Docker Compose v2，建议 2 核 4 GB、20 GB 以上磁盘，用户多时按[沙箱需要多少性能](deploy.md#沙箱需要多少性能)选择。最好离主服务器近一些，每次运行代码、读写文件都要在两台之间传输。
 
 还需要确认两个 IP：
 
@@ -117,7 +117,7 @@ docker rm -f claude-share-sandbox claude-share-warp
 | --- | --- | --- |
 | `SANDBOX_CPUS` | `2` | 最多使用几核。**不能超过服务器的核数**，否则启动报错。安装时检测到单核会自动改成 1 |
 | `SANDBOX_MEMORY` | `2g` | 最多使用多少内存 |
-| `SANDBOX_MAX_CONCURRENT_EXEC` | `4` | 同时执行几条命令 |
+| `SANDBOX_MAX_CONCURRENT_EXEC` | `4` | 同时执行几条命令，超出的排队。怎么设置见[推荐配置](deploy.md#沙箱需要多少性能) |
 | `SANDBOX_MAX_TOTAL_BYTES` | `5368709120` | 工作区总磁盘上限（字节） |
 | `SANDBOX_PORT` | `8443` | 对外端口。改了以后，主服务器的 `SANDBOX_URL` 和安全组也要改 |
 | `GATEWAY_IP` | 无 | 允许访问的主服务器 IP。主服务器换 IP 后要改；多个用空格隔开 |

@@ -59,7 +59,7 @@ agent 执行命令前一般会请你确认，看不懂就让它先解释。Claud
 
 ## 快速开始
 
-需要一台 **x86_64（amd64）** 的 Linux 服务器，装好 Docker 和 Docker Compose v2，建议 2 核、4 GB 以上内存、40 GB 以上磁盘。完整要求见[部署](docs/deploy.md#服务器要求)。
+需要一台 **x86_64（amd64）** 的 Linux 服务器，装好 Docker 和 Docker Compose v2，建议 2 核、4 GB 以上内存、40 GB 以上磁盘。用户经常让 AI 运行代码时，需要更高的配置，见[沙箱需要多少性能](docs/deploy.md#沙箱需要多少性能)。完整要求见[部署](docs/deploy.md#服务器要求)。
 
 ```bash
 git clone https://github.com/arxuan09/claude-share-deploy.git
