@@ -56,7 +56,8 @@ docker compose up -d
 | --- | --- | --- |
 | `AGENT_TOOLS_ENABLED` | `true` | 文件工具总开关。关闭后，AI 不能读写文件和运行命令 |
 | `BASH_TOOL_ENABLED` | `true` | 是否允许运行命令 |
-| `AGENT_MAX_STEPS` | `20` | 一轮对话里最多调用几步工具，1–30 |
+| `AGENT_MAX_STEPS` | `50` | 一条消息最多跑几步，1–100。每一步调用一次模型，调低可以限制单条消息的费用 |
+| `AGENT_TIMEOUT_MIN` | `30` | 一条消息最长运行几分钟，10–120 |
 | `BASH_TIMEOUT_SEC` | `90` | 单条命令最长运行几秒，5–180 |
 | `SANDBOX_URL` | 本机沙箱 | 沙箱在另一台服务器时填它的地址，见[教程](remote-sandbox.md) |
 | `SANDBOX_CERT_SHA256` | 空 | 沙箱在另一台服务器时填它的证书指纹 |
