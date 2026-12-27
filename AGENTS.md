@@ -10,7 +10,7 @@ claude-share 是 Claude 号池共享网关，用 Docker Compose 部署。这个�
 2. **不要泄露密钥。** `.env`、授权码、sessionKey、API Key、数据库密码都不能显示在对话里，也不能发给任何网站。
    - 不要 `cat .env`。查看单项时只判断有没有填，例如 `grep -q '^LICENSE_KEY=.' .env && echo 已填写`；
    - 不要直接执行 `docker compose config`、`docker inspect` 或在容器里执行 `env`，输出里有密码。检查配置用 `docker compose config --quiet`。
-3. **不要修改仓库里的文件**（`docker-compose.yml`、脚本等），否则以后无法 `git pull`。配置写在 `.env`，特殊需求写在 `docker-compose.override.yml`。
+3. **不要修改仓库里的文件**（`docker-compose.yml`、脚本等），否则以后无法 `git pull`。配置写在 `.env`，特殊需求写在 `docker-compose.override.yml`。只有 `claudelist.js`（聊天页的快捷菜单）可以直接改，见[修改快捷菜单](docs/admin.md#修改快捷菜单)。
 4. **安装完成后不要改 `MYSQL_PASSWORD`**，否则网关连不上数据库。
 5. **不要影响服务器上的其他服务。** 端口被占用就换端口，不要停掉别人的程序。修改已有的 nginx、宝塔、防火墙配置前，先备份并征得用户同意；`nginx -t` 通过后再重载。
 6. **不要把数据库、Redis、沙箱的端口开放出来**，不要关闭防火墙。

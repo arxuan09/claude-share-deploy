@@ -113,6 +113,7 @@ docker compose up -d                              # 改完 .env 后生效
 | `.env` | 你的配置，安装时生成，不会进 git。含密码和授权码，不要发给别人 |
 | `.env.example` | 配置模板 |
 | `docker-compose.yml` | 服务定义，不需要修改 |
+| `claudelist.js` | 聊天页的快捷菜单，可以自己改，见[修改快捷菜单](docs/admin.md#修改快捷菜单) |
 | `sandbox-seccomp.json` | 代码沙箱的安全规则，`docker-compose.yml` 会用到，不要删 |
 | `install.sh` / `update.sh` | 安装 / 升级脚本 |
 | `AGENTS.md` / `CLAUDE.md` | 给 AI agent 看的操作说明 |

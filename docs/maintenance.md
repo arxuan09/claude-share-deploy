@@ -22,6 +22,18 @@ git pull && ./update.sh
 
 `git pull` 提示本地有修改时，说明改过仓库里的文件。用 `git stash` 先收起来，升级后再决定要不要恢复。自定义的内容请写在 `.env` 或 `docker-compose.override.yml` 里，这两个文件不会被覆盖。
 
+### 改过 claudelist.js 的升级方法
+
+先备份自己的版本，换回原版再升级：
+
+```bash
+cp claudelist.js claudelist.my.js
+git checkout claudelist.js
+git pull && ./update.sh
+```
+
+然后对照 `claudelist.my.js`，把自己的改动重新加到新的 `claudelist.js` 里，再执行 `docker compose restart claude-share`。不要直接用旧文件覆盖，否则会缺少新版本的按钮和修复。
+
 ## 回滚
 
 新版本有问题时，在 `.env` 里指定以前的版本号，例如：
@@ -42,7 +54,7 @@ IMAGE_TAG=v1.0.26
 | --- | --- |
 | 数据库：账号、对话、设置、测试用户 | 用下面的命令导出 |
 | 用户文件 | `data/files` |
-| 配置 | `.env`，以及 `docker-compose.override.yml`（有的话） |
+| 配置 | `.env`，以及 `docker-compose.override.yml`、改过的 `claudelist.js`（有的话） |
 
 手动备份一次：
 

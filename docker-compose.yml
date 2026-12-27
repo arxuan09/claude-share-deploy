@@ -211,6 +211,8 @@ services:
       FILE_STORE_DIR: /var/lib/claude-files
     volumes:
       - ./data/files:/var/lib/claude-files
+      # 聊天页的快捷菜单，可以直接修改
+      - ./claudelist.js:/app/js/claudelist.js:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null || exit 1"]
       interval: 15s

@@ -4,3 +4,4 @@ data/
 !.env.example
 docker-compose.override.yml
 backup/
+claudelist.my.js
