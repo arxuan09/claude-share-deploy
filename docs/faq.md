@@ -28,6 +28,28 @@ Docker 没启动，或当前用户没有权限。用 root 运行，或先执行 
 
 `.env` 里的 `MYSQL_PASSWORD` 与数据库里的不一致，一般是安装后改过它。改回原来的密码，再执行 `docker compose up -d`。
 
+**网关一直重启，日志里有 `lookup mysql`、`server misbehaving` 或 `no such host`**
+
+MySQL 容器没有在运行。先看它的状态、日志和服务器资源：
+
+```bash
+docker compose ps -a mysql
+docker compose logs --no-log-prefix --tail 30 mysql
+free -h; df -h .
+```
+
+常见原因：
+
+- 内存不够，MySQL 被系统终止：关掉占内存的程序，或增加内存、swap；
+- 磁盘满了：清理出空间；
+- 日志里有 `InnoDB`、`upgrade`、`Permission denied` 等报错：可能是 `data/mysql` 里的数据损坏、来自其他版本的 MySQL，或者权限不对。把日志发给授权方，**不要删除 `data/`**。
+
+处理好后执行 `docker compose up -d`。
+
+**`install.sh` 一直停在「等待网关就绪」**
+
+正常情况下几秒就好。v1.0.36 起，启动失败时脚本会立刻说明原因；旧版脚本请先执行 `git pull` 再运行。
+
 ## 打不开
 
 **用户页面显示「服务暂不可用」（503）**

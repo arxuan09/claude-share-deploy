@@ -95,7 +95,7 @@ docker compose up -d --remove-orphans
 info "等待沙箱就绪"
 ok=0
 for _ in $(seq 1 45); do
-  if docker compose exec -T entry curl -fsSk -m 3 https://127.0.0.1:8443/health >/dev/null 2>&1 </dev/null; then
+  if docker compose exec -T entry curl --noproxy '*' -fsSk -m 3 https://127.0.0.1:8443/health >/dev/null 2>&1 </dev/null; then
     ok=1
     break
   fi

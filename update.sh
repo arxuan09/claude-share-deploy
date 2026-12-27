@@ -58,11 +58,41 @@ gen_secret() {
   fi
 }
 
+# 本机健康检查。服务器设置了 http_proxy 时也不能走代理。
+gateway_healthy() { curl --noproxy '*' -fsS -m 3 "http://127.0.0.1:${port}/health" >/dev/null 2>&1; }
+
+# 网关启动失败会不停重启：等待期间又重启了 3 次以上，就不用等到超时。
+gateway_restarts() {
+  local id
+  id=$(docker compose ps -aq claude-share 2>/dev/null </dev/null | head -n 1) || true
+  if [ -z "$id" ] || ! docker inspect -f '{{.RestartCount}}' "$id" 2>/dev/null; then echo 0; fi
+}
+gateway_crashing() { [ $(($(gateway_restarts) - restarts_before)) -ge 3 ] && ! gateway_healthy; }
+
+# 显示已等待的秒数。输出到文件时不打印，免得刷屏。
+show_wait() { [ ! -t 1 ] || printf '\r    已等待 %s 秒 ' "$1"; }
+end_wait() { [ ! -t 1 ] || printf '\r\033[K'; }
+
+# 按最近的日志说明数据库问题怎么处理。
+explain_failure() {
+  local last
+  last=$(docker compose logs --no-log-prefix --tail 80 claude-share 2>/dev/null </dev/null | grep 'failed to initialize mysql' | tail -n 1 || true)
+  case "$last" in
+    "") ;;
+    *"Access denied"*)
+      warn "数据库密码不对：.env 里的 MYSQL_PASSWORD 和首次安装时的不一样。请改回原来的密码再运行本脚本，不要删除 data/ 目录" ;;
+    *)
+      warn "网关连不上数据库，MySQL 容器的状态和最近日志如下（常见原因：内存不够、磁盘满了）。不要删除 data/ 目录"
+      docker compose ps -a mysql >&2 || true
+      docker compose logs --no-log-prefix --tail 20 mysql >&2 || true ;;
+  esac
+}
+
 # 授权在启动后异步校验。没通过时用户入口返回 503，管理台仍可登录。
 wait_license() {
   local code last
   for _ in $(seq 1 45); do
-    code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:${port}/userlogin" || true)
+    code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:${port}/userlogin" || true)
     case "$code" in 000|503) ;; *) return 0 ;; esac
     last=$(docker compose logs --no-log-prefix --tail 200 claude-share 2>/dev/null </dev/null | grep 'license check' | tail -n 1 || true)
     case "$last" in *rejected*) break ;; esac
@@ -117,23 +147,29 @@ docker compose up -d --no-deps "${services[@]}"
 
 sandbox_healthy() {
   [ "$local_sandbox" = 1 ] || return 0
-  docker compose exec -T sandbox curl -fsS -m 3 http://127.0.0.1:8090/health >/dev/null 2>&1 </dev/null
+  docker compose exec -T sandbox curl --noproxy '*' -fsS -m 3 http://127.0.0.1:8090/health >/dev/null 2>&1 </dev/null
 }
 
 info "等待服务通过健康检查"
 ok=0
-for _ in $(seq 1 45); do
-  if curl -fsS -m 3 "http://127.0.0.1:${port}/health" >/dev/null 2>&1 && sandbox_healthy; then
+started=$SECONDS
+restarts_before=$(gateway_restarts)
+while [ $((SECONDS - started)) -lt 90 ]; do
+  if gateway_healthy && sandbox_healthy; then
     ok=1
     break
   fi
+  if gateway_crashing; then break; fi
+  show_wait $((SECONDS - started))
   sleep 2
 done
+end_wait
 
 docker compose ps
 if [ "$ok" != 1 ]; then
   warn "健康检查未通过，旧镜像已保留便于回滚。最近日志如下："
   docker compose logs --tail 80 "${services[@]}" >&2 || true
+  explain_failure
   die "更新失败，请检查上述日志"
 fi
 
