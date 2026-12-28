@@ -66,7 +66,7 @@ docker stats --no-stream claude-share-sandbox
 | `api.ipify.org` 等查询公网 IP 的网站 | 授权校验时确认本机出口 IP | 同上。内置了多个，有一个能访问即可 |
 | `claude.ai` | 加载 Claude 网页、Web 车对话 | 给账号绑定代理后，由代理访问 |
 | API 接口地址（默认 `api.anthropic.com`） | API 车 | 可以在「API 车」页单独设置代理 |
-| `api.tavily.com` | API 车的联网搜索 | 只影响联网搜索 |
+| `api.tavily.com` | API 车的联网搜索和网页抓取 | 只影响 Tavily 搜索和网页抓取 |
 | Cloudflare WARP | 代码沙箱访问公网 | 沙箱仍能运行代码，但不能联网 |
 
 ### 安装 Docker
