@@ -19,7 +19,7 @@
 
 ### 沙箱需要多少性能
 
-> **用 API 专线车的话，服务器性能主要看代码沙箱。** 用户让 AI 运行代码、处理 Excel、把 Word 或 PPT 转成 PDF 时，这些都在你的服务器上执行。只聊天、不运行代码时几乎不占性能；只用 Web 车的，可以跳过这一节。
+> **用 API 车的话，服务器性能主要看代码沙箱。** 用户让 AI 运行代码、处理 Excel、把 Word 或 PPT 转成 PDF 时，这些都在你的服务器上执行。只聊天、不运行代码时几乎不占性能；只用 Web 车的，可以跳过这一节。
 
 不运行代码时，整套服务一共约占 600 MB 内存。运行代码时，单个任务实测如下：
 
@@ -65,8 +65,8 @@ docker stats --no-stream claude-share-sandbox
 | `auth.rawaigc.com` | 授权校验 | 用户侧停止服务，见[授权](license.md) |
 | `api.ipify.org` 等查询公网 IP 的网站 | 授权校验时确认本机出口 IP | 同上。内置了多个，有一个能访问即可 |
 | `claude.ai` | 加载 Claude 网页、Web 车对话 | 给账号绑定代理后，由代理访问 |
-| API 接口地址（默认 `api.anthropic.com`） | API 专线车 | 可以在「API 车」页单独设置代理 |
-| `api.tavily.com` | API 专线车的联网搜索 | 只影响联网搜索 |
+| API 接口地址（默认 `api.anthropic.com`） | API 车 | 可以在「API 车」页单独设置代理 |
+| `api.tavily.com` | API 车的联网搜索 | 只影响联网搜索 |
 | Cloudflare WARP | 代码沙箱访问公网 | 沙箱仍能运行代码，但不能联网 |
 
 ### 安装 Docker
@@ -136,7 +136,7 @@ docker compose ps
 | `claude-share` | 网关和管理台 |
 | `claude-share-mysql` | 数据库：账号、对话、设置 |
 | `claude-share-redis` | 登录状态、当日用量、缓存 |
-| `claude-share-sandbox` | API 专线车的代码沙箱 |
+| `claude-share-sandbox` | API 车的代码沙箱 |
 | `claude-share-warp` | 代码沙箱访问公网的出口 |
 
 `claude-share-warp` 不健康时，只影响沙箱联网，其他功能正常。

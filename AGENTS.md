@@ -104,7 +104,7 @@ docker compose logs --no-log-prefix claude-share | grep 'license check' | tail -
 1. 打开 `http://服务器IP:端口/admin/` 登录；
 2. [添加账号](docs/admin.md#添加账号)；
 3. 在「测试用户」建一个用户，复制链接，选车后发一条消息；
-4. 需要 API 专线车时，按 [API 专线车](docs/api-car.md) 填写。
+4. 需要 API 车时，按 [API 车](docs/api-car.md) 填写。
 
 你可以继续帮忙：
 

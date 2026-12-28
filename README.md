@@ -4,7 +4,7 @@ Claude 号池共享网关。部署后，用户从你的业务系统登录、选�
 
 网关提供两种「车」：
 
-| | Web 车 | API 专线车 |
+| | Web 车 | API 车 |
 | --- | --- | --- |
 | 用什么回答 | 号池里的 Claude 网页版账号 | Anthropic `/v1/messages` 接口，用你的 API Key |
 | 费用 | 账号订阅费 | 按 Token 计费 |
@@ -50,7 +50,7 @@ agent 执行命令前一般会请你确认，看不懂就让它先解释。Claud
 | [配置说明](docs/configuration.md) | `.env` 里每一项的含义 |
 | [授权](docs/license.md) | 授权码怎么用、换服务器、授权不通过怎么办 |
 | [管理台使用](docs/admin.md) | 账号池、代理、测试用户、会话、限速、文件存储 |
-| [API 专线车](docs/api-car.md) | API Key、模型、联网搜索、代码沙箱 |
+| [API 车](docs/api-car.md) | API Key、模型、联网搜索、代码沙箱 |
 | [沙箱部署到另一台服务器](docs/remote-sandbox.md) | 服务器性能不够，或想把沙箱与主服务器隔离时使用 |
 | [对接用户中心](docs/user-center.md) | 登录、限速、计次三个接口，一键登录链接，示例代码 |
 | [升级、备份与迁移](docs/maintenance.md) | 升级、回滚、备份恢复、换服务器、日志、磁盘清理 |
@@ -82,7 +82,7 @@ LICENSE_KEY=你的授权码 GATEWAY_PORT=8080 ./install.sh
 3. **先自己试一遍**：「测试用户」里建一个用户，点「复制链接」，在浏览器打开，选车后发一条消息。
 4. **配域名和 HTTPS**：见[域名与 HTTPS](docs/reverse-proxy.md)。
 5. **对接用户中心**：在「设置 → 外部服务」填写三个接口地址，见[对接用户中心](docs/user-center.md)。上线后停用或删除测试用户。
-6. **需要 API 专线车的话**：在「API 车」页填写 API Key 并启用，见 [API 专线车](docs/api-car.md)。
+6. **需要 API 车的话**：在「API 车」页填写 API Key 并启用，见 [API 车](docs/api-car.md)。
 
 ## 常用命令
 
