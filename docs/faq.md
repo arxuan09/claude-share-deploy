@@ -178,6 +178,7 @@ API 车的回复末尾显示「生成中断」时，是模型接口出了问题�
 
 1. 做了什么操作、看到什么提示，最好有截图；
 2. `docker compose ps` 的输出；
-3. 出问题前后的日志：`docker compose logs --since 30m claude-share`。
+3. 出问题前后的日志：`docker compose logs --since 30m claude-share`；
+4. 某段对话有问题时，在管理台「会话」打开它，点「导出完整数据」，把文件一起发来，见[会话](admin.md#会话)。
 
 **不要**发送 `.env`、授权码、sessionKey 和 API Key。日志发出前，请先检查[有没有敏感信息](maintenance.md#查看日志)。
