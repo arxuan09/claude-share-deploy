@@ -150,9 +150,11 @@ ask() {
   if [ -n "$input" ]; then env_set "$key" "$input"; fi
 }
 
+first_install=0
 if [ -f .env ]; then
   info "使用已有的 .env（不会覆盖）"
 else
+  first_install=1
   cp .env.example .env
   chmod 600 .env
   info "已生成 .env"
@@ -227,8 +229,8 @@ port=$(env_get GATEWAY_PORT); port=${port:-8080}
 case "$port" in ''|*[!0-9]*) die "GATEWAY_PORT 必须是数字：$port" ;; esac
 
 # ---------- 3. 拉取线上镜像并启动 ----------
-mkdir -p data/mysql data/redis data/sandbox data/files data/warp
-chmod a+rwx data/files
+mkdir -p data/mysql data/redis data/sandbox data/files data/warp data/upgrade/in data/upgrade/out
+chmod a+rwx data/files data/upgrade/in
 
 info "拉取线上镜像"
 docker compose pull
@@ -263,6 +265,11 @@ fi
 
 info "等待授权校验"
 wait_license && license_ok=1 || license_ok=0
+
+# 首次安装时开启在线升级；不支持 systemd 或不是 root 时跳过，不影响使用
+if [ "$first_install" = 1 ] && [ "$(id -u)" = 0 ] && [ -d /run/systemd/system ]; then
+  if bash ./online-upgrade.sh enable; then info "不需要在线升级的话，可以运行 ./online-upgrade.sh disable 关闭"; fi
+fi
 
 ip=$(hostname -I 2>/dev/null | awk '{print $1}')
 if [ -n "$(env_get ADMIN_PASSWORD)" ]; then login_hint="用 .env 里的 ADMIN_PASSWORD 登录"; else login_hint="用授权码登录"; fi

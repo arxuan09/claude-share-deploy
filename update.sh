@@ -115,8 +115,8 @@ if [ -z "$(env_get WARP_SOCKS_PASSWORD)" ]; then
   env_set WARP_SOCKS_PASSWORD "$(gen_secret 20)"
   info "已自动补全随机 WARP_SOCKS_PASSWORD"
 fi
-mkdir -p data/files data/warp
-chmod a+rwx data/files
+mkdir -p data/files data/warp data/upgrade/in data/upgrade/out
+chmod a+rwx data/files data/upgrade/in
 
 SERVICE="claude-share"
 IMAGE_REPO=$(env_get IMAGE_REPO);                 IMAGE_REPO=${IMAGE_REPO:-arxuan123/claude-share}
@@ -214,4 +214,7 @@ if wait_license; then
   info "更新完成（管理台：http://127.0.0.1:${port}/admin/）"
 else
   warn "更新已完成，但授权还没通过"
+fi
+if [ ! -f data/upgrade/out/enabled ] && [ -d /run/systemd/system ]; then
+  info "想在管理台里直接升级，用 root 运行一次：./online-upgrade.sh enable"
 fi

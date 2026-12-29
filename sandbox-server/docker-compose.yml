@@ -50,6 +50,8 @@ services:
     image: ${SANDBOX_IMAGE_REPO:-arxuan123/claude-share-sandbox}:${SANDBOX_IMAGE_TAG:-latest}
     container_name: claude-share-sandbox
     restart: unless-stopped
+    # 回收命令结束后留下的僵尸进程，去掉后用久了会占满进程数，所有命令都无法执行
+    init: true
     # 可选：宿主机安装了 gVisor 时取消下一行注释以启用用户态内核强隔离
     # runtime: runsc
     read_only: true

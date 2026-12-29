@@ -89,7 +89,7 @@ LICENSE_KEY=你的授权码 GATEWAY_PORT=8080 ./install.sh
 都在部署目录里执行：
 
 ```bash
-git pull && ./update.sh                           # 升级到最新版
+git pull && ./update.sh                           # 升级到最新版，也可以在管理台「系统升级」里点
 docker compose ps                                 # 看各个服务是否正常
 docker compose logs -f --tail 200 claude-share    # 看网关日志
 docker compose restart claude-share               # 重启网关
@@ -116,6 +116,7 @@ docker compose up -d                              # 改完 .env 后生效
 | `claudelist.js` | 聊天页的快捷菜单，可以自己改，见[修改快捷菜单](docs/admin.md#修改快捷菜单) |
 | `sandbox-seccomp.json` | 代码沙箱的安全规则，`docker-compose.yml` 会用到，不要删 |
 | `install.sh` / `update.sh` | 安装 / 升级脚本 |
+| `online-upgrade.sh` | 开启或关闭[在管理台升级](docs/maintenance.md#在管理台升级) |
 | `AGENTS.md` / `CLAUDE.md` | 给 AI agent 看的操作说明 |
 | `sandbox-server/` | 把沙箱部署到另一台服务器时使用，平时不用管 |
 | `data/` | 全部数据，备份时要包含它 |
