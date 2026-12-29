@@ -116,7 +116,45 @@ docker compose logs --no-log-prefix claude-share | grep 'license check' | tail -
 | 升级、备份、换服务器 | [升级、备份与迁移](docs/maintenance.md) |
 | 修改配置 | [配置说明](docs/configuration.md)。改完 `.env` 执行 `docker compose up -d`，`restart` 不会读取新配置 |
 
-升级前先看 [更新记录](CHANGELOG.md) 的「升级时要做的事」，并按文档备份。
+## 升级
+
+网关重启时，正在生成的回复会中断，请和用户约在人少的时候。数据库和 Redis 不会重启，用户不用重新登录。
+
+1. **看现状。** 记下当前版本和提交，回滚时要用。`origin/main` 有更新才需要继续：
+
+   ```bash
+   git fetch && git status --short && git rev-parse --short HEAD
+   git log --oneline HEAD..origin/main
+   docker compose ps --format '{{.Name}} {{.Image}} {{.Status}}'
+   docker compose logs --no-log-prefix claude-share | grep -o 'version=[0-9.]*' | tail -n 1
+   grep '^IMAGE_TAG=' .env
+   ```
+
+   `IMAGE_TAG` 填了版本号，说明版本被固定，问用户要不要解除。
+
+2. **看更新说明。** 用 `git show origin/main:CHANGELOG.md` 阅读从当前版本到最新版之间每一版的「升级时要做的事」，把要用户决定的一次问清楚。
+
+3. **处理本地改动。** `git status` 有修改时，先用 `git diff` 看改了什么并告诉用户，再另存一份：`git diff > ../claude-share-local.patch`。改动里可能有密码，不要原样显示在对话里。
+
+   | 改过的文件 | 处理 |
+   | --- | --- |
+   | `docker-compose.yml` | 自己加的 `init: true` 新版已自带，不用保留。其他改动写进 `docker-compose.override.yml`，再用 `git checkout docker-compose.yml` 还原 |
+   | `claudelist.js` | 按[这个方法](docs/maintenance.md#改过-claudelistjs-的升级方法)合并，不要用旧文件直接覆盖 |
+   | 其他 | 问用户为什么改，不要自己丢弃 |
+
+4. **备份。** 按[备份](docs/maintenance.md#备份)执行，确认备份文件存在且不是空的。
+
+5. **升级。** 第一行显示「可以升级」后再执行第二行。下载镜像可能超过你的命令时间限制，所以放到后台：
+
+   ```bash
+   git pull --ff-only && docker compose config --quiet && echo 可以升级
+   nohup ./update.sh > /tmp/claude-share-update.log 2>&1 &
+   tail -n 30 /tmp/claude-share-update.log
+   ```
+
+6. **检查。** 按[验收](#验收)逐项检查。沙箱在另一台服务器的，[那台也要升级](docs/remote-sandbox.md#升级)。失败时先看日志，需要退回旧版时按[回滚](docs/maintenance.md#回滚)操作。
+
+7. **开启在线升级。** 问用户以后要不要在管理台里升级。同意后用 root 执行 `./online-upgrade.sh enable`。它会在服务器上添加两个 systemd 服务，先跟用户说明。最后请用户打开管理台「系统升级」页，确认能看到当前版本。
 
 ## 排查问题
 
