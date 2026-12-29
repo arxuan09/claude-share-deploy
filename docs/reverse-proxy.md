@@ -21,6 +21,14 @@
 
 **套了多层反向代理时，每一层都要配。**
 
+前面还有 CDN 或另一层反代，并且是用 HTTP 转发到这台服务器的，下面 nginx 配置里的 `X-Forwarded-Proto` 不能用 `$scheme`，要直接写成 `https`：
+
+```nginx
+proxy_set_header X-Forwarded-Proto https;
+```
+
+否则网关会以为用户用的是 HTTP，页面能打开但一直加载不完，提示「Couldn't finish loading」。
+
 ## nginx / 宝塔
 
 先在 `http { }` 里加上（宝塔：「软件商店 → Nginx → 设置 → 配置修改」）：

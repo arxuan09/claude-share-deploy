@@ -2,6 +2,16 @@
 
 只记录与部署和运营有关的变化。升级方法见[升级、备份与迁移](docs/maintenance.md#升级)。
 
+## v1.0.45
+
+**升级时要做的事**
+
+- 不用改配置。
+
+**变化**
+
+- 修复 HTTPS 网站回源走 HTTP 时页面打不开的问题：从用户中心等别的网站跳转进来，页面一直加载不完，提示「Couldn't finish loading」。前面有 CDN 或多层反代的，建议同时按[文档](docs/reverse-proxy.md#必须配置的几项)把 `X-Forwarded-Proto` 写成 `https`。
+
 ## v1.0.44
 
 **升级时要做的事**
