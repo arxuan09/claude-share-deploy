@@ -83,6 +83,7 @@ docker compose up -d
 | `SANDBOX_EGRESS_MAX_BYTES_PER_EXEC` | `524288000`（500 MB） | 单条命令的流量上限，最大 2 GB。沙箱在另一台服务器时，两边都要设置 |
 | `WARP_SOCKS_USER` / `WARP_SOCKS_PASSWORD` | `warp` / 随机生成 | 内部使用，不用改 |
 | `WARP_LICENSE` | 空 | WARP+ 密钥，留空使用免费版 |
+| `WARP_MEMORY` | `512m` | WARP 容器的内存上限 |
 
 只允许安装 Python 和 npm 依赖的例子：
 

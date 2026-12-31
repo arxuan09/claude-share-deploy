@@ -126,8 +126,9 @@ services:
       - net.ipv6.conf.all.disable_ipv6=0
       - net.ipv4.conf.all.src_valid_mark=1
     cpus: 0.5
-    mem_limit: 256m
-    memswap_limit: 256m
+    # WARP 主程序占用的内存会慢慢变多，碰到上限会被系统结束
+    mem_limit: ${WARP_MEMORY:-512m}
+    memswap_limit: ${WARP_MEMORY:-512m}
     pids_limit: 128
     networks:
       warp_wan_net:
@@ -142,10 +143,12 @@ services:
       GOST_ARGS: -L ${WARP_SOCKS_PASSWORD:+${WARP_SOCKS_USER:-warp}:${WARP_SOCKS_PASSWORD}@}:1080
     volumes:
       - ./data/warp:/var/lib/cloudflare-warp
+    # 主程序退出后代理进程 gost 还在，容器不会自己重启，沙箱会一直连不上网。
+    # 所以先检查主程序，不在了就结束 gost，让容器退出后自动重启；注册信息保存在 data/warp，不会重新注册
     healthcheck:
       test:
         - CMD-SHELL
-        - 'if [ -n "$$WARP_SOCKS_PASSWORD" ]; then curl -fsS -m 5 --socks5-hostname "$${WARP_SOCKS_USER:-warp}:$$WARP_SOCKS_PASSWORD@127.0.0.1:1080" https://www.cloudflare.com/cdn-cgi/trace; else curl -fsS -m 5 --socks5-hostname 127.0.0.1:1080 https://www.cloudflare.com/cdn-cgi/trace; fi | grep -Eq "warp=(on|plus)"'
+        - 'pgrep -x warp-svc >/dev/null || { pkill -x gost; exit 1; }; if [ -n "$$WARP_SOCKS_PASSWORD" ]; then curl -fsS -m 5 --socks5-hostname "$${WARP_SOCKS_USER:-warp}:$$WARP_SOCKS_PASSWORD@127.0.0.1:1080" https://www.cloudflare.com/cdn-cgi/trace; else curl -fsS -m 5 --socks5-hostname 127.0.0.1:1080 https://www.cloudflare.com/cdn-cgi/trace; fi | grep -Eq "warp=(on|plus)"'
       interval: 30s
       timeout: 10s
       retries: 6
